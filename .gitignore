@@ -1,0 +1,13 @@
+# build artifacts
+minieq/rust/target/
+minieq/build/
+minieq/MiniEQ.apk
+/MiniEQ.apk
+*.idsig
+
+# local archives and unrelated binaries
+workspace.tar.gz
+uploads/
+ref/
+ViPER4Android-*.apk
+ViPER4Android-*.zip

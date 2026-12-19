@@ -1,0 +1,31 @@
+name: Build MiniEQ.apk
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup toolchain (JDK17 + SDK35 + NDK r27c + Rust)
+        run: sudo bash scripts/setup.sh
+
+      - name: Build APK
+        run: bash minieq/build.sh
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MiniEQ
+          path: |
+            minieq/MiniEQ.apk
+            minieq/fit_report.json
+          if-no-files-found: error
+
+      - name: Show APK size
+        run: ls -la minieq/MiniEQ.apk
