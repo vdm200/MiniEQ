@@ -9,6 +9,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -73,8 +74,20 @@ public class PresetEditorActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        prefs = getSharedPreferences("eq", MODE_PRIVATE);
-        loadCurrent();
+        try {
+            prefs = getSharedPreferences("eq", MODE_PRIVATE);
+            loadCurrent();
+            buildEditorUI();
+        } catch (Exception e) {
+            toast("Ошибка редактора: " + e);
+            Log.e(TAG, "editor create failed", e);
+            finish();
+        }
+    }
+
+    private static final String TAG = "PresetEditor";
+
+    private void buildEditorUI() {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -398,26 +411,31 @@ public class PresetEditorActivity extends Activity {
     }
 
     private void doApply() {
-        if (applySoon != null) {
-            h.removeCallbacks(applySoon);
-            applySoon = null;
-        }
-        lastApply = SystemClock.uptimeMillis();
-        try (FileOutputStream out = new FileOutputStream(new File(getFilesDir(), "preset.json"))) {
-            out.write(buildJson().getBytes(StandardCharsets.UTF_8));
-        } catch (Exception e) {
-            toast("Ошибка записи пресета: " + e);
-            return;
-        }
-        if (prefs.getBoolean("enabled", false)) {
-            try {
-                startForegroundService(new Intent(this, EqService.class)
-                        .setAction(EqService.ACTION_REFRESH));
-            } catch (Exception ignored) {
-                // сервис может быть запрещён фоном — применится при следующем запуске
+        try {
+            if (applySoon != null) {
+                h.removeCallbacks(applySoon);
+                applySoon = null;
             }
+            lastApply = SystemClock.uptimeMillis();
+            try (FileOutputStream out = new FileOutputStream(new File(getFilesDir(), "preset.json"))) {
+                out.write(buildJson().getBytes(StandardCharsets.UTF_8));
+            } catch (Exception e) {
+                toast("Ошибка записи пресета: " + e);
+                return;
+            }
+            if (prefs.getBoolean("enabled", false)) {
+                try {
+                    startForegroundService(new Intent(this, EqService.class)
+                            .setAction(EqService.ACTION_REFRESH));
+                } catch (Exception ignored) {
+                    // сервис может быть запрещён фоном — применится при следующем запуске
+                }
+            }
+            updateInfo();
+        } catch (Exception e) {
+            toast("Ошибка применения пресета: " + e);
+            Log.e(TAG, "doApply failed", e);
         }
-        updateInfo();
     }
 
     private void toast(String s) {

@@ -138,6 +138,12 @@ public class MainActivity extends Activity {
 
         swMaster.setOnClickListener(v -> {
             boolean on = swMaster.isChecked();
+            if (on && !prefs.getBoolean("eq_warned_volume", false)) {
+                // откатываем переключатель, пока пользователь не подтвердит предупреждение
+                swMaster.setChecked(false);
+                showVolumeWarningDialog();
+                return;
+            }
             prefs.edit().putBoolean("enabled", on).apply();
             if (on) {
                 if (Build.VERSION.SDK_INT >= 33
@@ -339,6 +345,31 @@ public class MainActivity extends Activity {
                     toast("Скопировано");
                 })
                 .setNegativeButton("Закрыть", null)
+                .show();
+    }
+
+    private void showVolumeWarningDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("Внимание: очень громко в басу")
+                .setMessage("Ваш пресет содержит усиление до +30 дБ около 76 Гц. "
+                        + "Перед включением обязательно снизьте громкость медиа в системе (регулятор громкости). "
+                        + "Лимитер включён по умолчанию, но он обрезает пики — он не сделает музыку тише. "
+                        + "Включить обработку?")
+                .setPositiveButton("Понял, включить", (d, w) -> {
+                    prefs.edit().putBoolean("eq_warned_volume", true).apply();
+                    prefs.edit().putBoolean("enabled", true).apply();
+                    if (Build.VERSION.SDK_INT >= 33
+                            && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 11);
+                    }
+                    startForegroundService(new Intent(this, EqService.class));
+                    h.postDelayed(this::refreshStatus, 400);
+                })
+                .setNegativeButton("Отмена", (d, w) -> {
+                    swMaster.setChecked(false);
+                    refreshStatus();
+                })
+                .setCancelable(false)
                 .show();
     }
 
